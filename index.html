@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wolfeat Music Prompt Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Definición de colores principales (Azules/Cian) */
+        :root {
+            --primary-color: #00BCD4; /* Cian Claro */
+            --secondary-color: #00838F; /* Cian Oscuro */
+            --background-color: #0F172A; /* Azul oscuro */
+            --card-bg: #1E293B; /* Gris pizarra oscuro */
+            --text-color: #E2E8F0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* Se elimina min-height: 100vh para optimizar el iFrame en Google Sites */
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        /* Estilo del título grande y azul */
+        h1 {
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 3.5rem; 
+            font-weight: 800;
+            text-align: center;
+        }
+        
+        @media (max-width: 640px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+
+        .input-card, #prompt-output {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid rgba(0, 188, 212, 0.2); 
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .control-group label {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .control-group select {
+            background-color: #334155; 
+            color: var(--text-color);
+            border: 1px solid #475569;
+            transition: border-color 0.3s;
+        }
+
+        .control-group select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.5); 
+        }
+
+        #generate-button {
+            transition: all 0.2s;
+            background-color: var(--secondary-color);
+        }
+
+        #generate-button:hover {
+            background-color: var(--primary-color);
+            box-shadow: 0 4px 6px rgba(0, 131, 143, 0.5); 
+        }
+
+        #prompt-output {
+            position: relative;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .copy-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            color: var(--primary-color);
+            transition: color 0.2s;
+        }
+        .copy-icon:hover {
+            color: var(--text-color);
+        }
+
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="mb-8">
+            <h1 class="mb-2">Wolfeat Music Prompt Generator</h1>
+            <p class="text-center text-gray-400">Gemini expande tus ideas en prompts de audio detallados.</p>
+        </header>
+
+        <div class="input-card mb-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                <!-- 1. Género -->
+                <div class="control-group">
+                    <label for="genre" class="block mb-2 text-sm">Genre (Género)</label>
+                    <select id="genre" class="w-full p-3 rounded-lg">
+                        <option value="Trap">Trap</option>
+                        <option value="Reggaeton">Reggaeton</option>
+                        <option value="Drum and Bass">Drum and Bass</option>
+                        <option value="Dancehall">Dancehall</option>
+                        <option value="Afrobeat">Afrobeat</option>
+                        <option value="House" selected>House</option>
+                        <option value="Neo-Soul">Neo-Soul</option>
+                    </select>
+                </div>
+
+                <!-- 2. Mood -->
+                <div class="control-group">
+                    <label for="mood" class="block mb-2 text-sm">Mood (Ánimo)</label>
+                    <select id="mood" class="w-full p-3 rounded-lg">
+                        <option value="Chill & Relaxed">Chill & Relaxed</option>
+                        <option value="Energetic & Upbeat" selected>Energetic & Upbeat</option>
+                        <option value="Melancholic & Moody">Melancholic & Moody</option>
+                        <option value="Hopeful & Optimistic">Hopeful & Optimistic</option>
+                    </select>
+                </div>
+
+                <!-- 3. Tempo -->
+                <div class="control-group">
+                    <label for="tempo" class="block mb-2 text-sm">Tempo (BPM)</label>
+                    <select id="tempo" class="w-full p-3 rounded-lg">
+                        <option value="60-80 BPM">Slow (60-80 BPM)</option>
+                        <option value="90-120 BPM" selected>Medium (90-120 BPM)</option>
+                        <option value="130-150 BPM">Fast (130-150 BPM)</option>
+                    </select>
+                </div>
+
+                <!-- 4. Melody -->
+                <div class="control-group">
+                    <label for="melody" class="block mb-2 text-sm">Melody (Melodía)</label>
+                    <select id="melody" class="w-full p-3 rounded-lg">
+                        <option value="a simple and catchy melody" selected>Simple y Pegadiza</option>
+                        <option value="a complex and evolving melody">Compleja y Evolutiva</option>
+                        <option value="a repetitive, hypnotic loop">Loop Hipnótico</option>
+                    </select>
+                </div>
+
+                <!-- 5. Instrumentation -->
+                <div class="control-group">
+                    <label for="instrumentation" class="block mb-2 text-sm">Instrumentation (Instrumentación)</label>
+                    <select id="instrumentation" class="w-full p-3 rounded-lg">
+                        <option value="acoustic and organic instruments">Acústica y Orgánica</option>
+                        <option value="synthetic and futuristic sounds" selected>Sintética y Futurista</option>
+                        <option value="classic analog gear">Equipo Análogo Clásico</option>
+                    </select>
+                </div>
+
+                <!-- 6. Atmosphere/FX -->
+                <div class="control-group">
+                    <label for="atmosphere" class="block mb-2 text-sm">Atmosphere/FX (Efectos)</label>
+                    <select id="atmosphere" class="w-full p-3 rounded-lg">
+                        <option value="lush reverb and delay">Reverb y Delay Lujosos</option>
+                        <option value="dry and punchy" selected>Seco y Contundente</option>
+                        <option value="lo-fi and warm vinyl crackle">Lo-Fi y Vinilo</option>
+                    </select>
+                </div>
+            </div>
+
+            <button id="generate-button" class="mt-8 w-full py-3 text-white font-bold rounded-lg shadow-lg">
+                Generar Prompt Detallado con IA
+            </button>
+        </div>
+
+        <div id="prompt-output">
+            <span id="output-text" class="text-gray-300 italic">Selecciona tus opciones y haz clic en "Generar" para ver el prompt mejorado por la IA.</span>
+            <!-- Icono de Copia (Phosphor Icon: CopySimple) -->
+            <svg id="copy-btn" class="copy-icon h-6 w-6" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><path d="M208 48h-72v-8a16 16 0 0 0-16-16H48a16 16 0 0 0-16 16v112a16 16 0 0 0 16 16h16v32a16 16 0 0 0 16 16h112a16 16 0 0 0 16-16V64a16 16 0 0 0-16-16ZM48 32h72v8a8 8 0 0 1-8 8H48a8 8 0 0 1-8-8ZM192 208H80V80h112v128ZM208 64a8 8 0 0 1-8 8h-16V64a8 8 0 0 1 8-8h16Z" fill="currentColor"/></svg>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN DE LA API DE GEMINI ---
+        const apiKey = ""; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+        
+        // Referencias a elementos DOM
+        const generateButton = document.getElementById('generate-button');
+        const outputText = document.getElementById('output-text');
+        const copyButton = document.getElementById('copy-btn');
+        const promptOutputContainer = document.getElementById('prompt-output');
+        const controls = document.querySelectorAll('.input-card select');
+
+        /**
+         * System Instruction: Guía a Gemini para expandir el prompt musical en tres oraciones detalladas.
+         */
+        const systemPrompt = "Actúa como un productor musical de clase mundial y experto en ingeniería de prompts de IA. Tu tarea es tomar las elecciones musicales básicas del usuario y expandirlas en un prompt de audio hiperdetallado y profesional de tres oraciones. La primera oración debe presentar el género, mood y tempo con una descripción creativa. La segunda oración debe enfocarse en la instrumentación y los elementos melódicos/armónicos con jerga de producción. La tercera oración debe describir la mezcla, la atmósfera y el impacto emocional final. El output debe ser solo el prompt, sin introducción ni comentarios.";
+
+        /**
+         * Construye la consulta del usuario a partir de los selectores.
+         */
+        function buildUserQuery() {
+            const genre = document.getElementById('genre').value;
+            const mood = document.getElementById('mood').value;
+            const tempo = document.getElementById('tempo').value;
+            const melody = document.getElementById('melody').value;
+            const instrumentation = document.getElementById('instrumentation').value;
+            const atmosphere = document.getElementById('atmosphere').value;
+
+            // Retorna un objeto con las 6 selecciones del usuario
+            return `Género: ${genre}, Mood: ${mood}, Tempo: ${tempo}, Melodía: ${melody}, Instrumentación: ${instrumentation}, Atmósfera: ${atmosphere}.`;
+        }
+        
+        /**
+         * Implementa el retroceso exponencial para reintentar las llamadas a la API.
+         */
+        async function withExponentialBackoff(fn, retries = 5, delay = 1000) {
+            try {
+                return await fn();
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return withExponentialBackoff(fn, retries - 1, delay * 2);
+                } else {
+                    throw error;
+                }
+            }
+        }
+
+        /**
+         * Llama a la API de Gemini para generar el prompt.
+         */
+        async function callGeminiApi() {
+            const userQuery = buildUserQuery();
+            // Mostrar indicador de carga
+            outputText.innerHTML = '<div class="loader"></div>';
+            generateButton.disabled = true;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            const fetchApi = async () => {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (!response.ok) {
+                    const errorBody = await response.json().catch(() => ({}));
+                    throw new Error(`API Error: ${response.statusText} - ${JSON.stringify(errorBody)}`);
+                }
+                
+                return response.json();
+            };
+
+            try {
+                const result = await withExponentialBackoff(fetchApi);
+                
+                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (generatedText) {
+                    outputText.textContent = generatedText.trim();
+                } else {
+                    outputText.textContent = 'Error: No se pudo generar el prompt. Intenta de nuevo.';
+                }
+            } catch (error) {
+                console.error("Error calling Gemini API:", error);
+                outputText.textContent = 'Error de conexión o API. Consulta la consola para más detalles.';
+            } finally {
+                generateButton.disabled = false;
+            }
+        }
+
+        /**
+         * Copia el texto generado al portapapeles.
+         */
+        function copyToClipboard() {
+            const textToCopy = outputText.textContent;
+
+            if (textToCopy === 'Selecciona tus opciones y haz clic en "Generar" para ver el prompt mejorado por la IA.' || !textToCopy) {
+                return; 
+            }
+
+            try {
+                // Implementación de copiado seguro en entornos iFrame
+                const tempInput = document.createElement('textarea');
+                tempInput.value = textToCopy;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                
+                // Feedback visual de copiado exitoso
+                const originalText = outputText.textContent;
+                promptOutputContainer.style.borderColor = '#34D399'; 
+                outputText.textContent = '¡Prompt Copiado!';
+                setTimeout(() => {
+                    outputText.textContent = originalText;
+                    promptOutputContainer.style.borderColor = 'rgba(0, 188, 212, 0.2)'; 
+                }, 1000);
+            } catch (err) {
+                console.error('Error al copiar al portapapeles:', err);
+                promptOutputContainer.style.borderColor = '#F87171';
+                outputText.textContent = 'Error al copiar. Por favor, copia el texto manualmente.';
+                setTimeout(() => {
+                    promptOutputContainer.style.borderColor = 'rgba(0, 188, 212, 0.2)';
+                }, 2000);
+            }
+        }
+
+        // --- Event Listeners ---
+        generateButton.addEventListener('click', callGeminiApi);
+        copyButton.addEventListener('click', copyToClipboard);
+        
+        // Limpiar el output cuando cambian las selecciones
+        controls.forEach(control => {
+            control.addEventListener('change', () => {
+                 outputText.textContent = 'Haz clic en "Generar" para que la IA mejore tu nuevo prompt.';
+            });
+        });
+
+    </script>
+</body>
+</html>
